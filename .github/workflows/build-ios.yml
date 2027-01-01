@@ -1,0 +1,23 @@
+name: Build PureTao Unsigned IPA
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: |
+          xcodebuild -project PureTao.xcodeproj -scheme PureTao -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+      - run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/PureTao.app Payload/
+          rm -rf Payload/PureTao.app/PlugIns
+          zip -r -q PureTao-Unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PureTao-Unsigned-IPA
+          path: PureTao-Unsigned.ipa
